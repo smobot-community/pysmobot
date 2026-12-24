@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pysmobot"
+version = "0.1.0"
+description = "Async, typed Python client for the Smobot kamado smoker controller's local API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+authors = [{ name = "Greg Fisbeck" }]
+dependencies = [
+    # <3.14: aioresponses 0.7.9 (latest) doesn't pass the `stream_writer` kwarg
+    # aiohttp's ClientResponse started requiring in 3.14 - breaks every mocked test.
+    "aiohttp>=3.9,<3.14",
+]
+
+[project.urls]
+Homepage = "https://github.com/smobot-community/pysmobot"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pysmobot"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "aioresponses>=0.7.6",
+    "ruff>=0.6",
+    "mypy>=1.11",
+]

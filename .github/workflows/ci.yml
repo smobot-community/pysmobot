@@ -1,0 +1,22 @@
+name: CI
+
+# Lives under pysmobot/ for now (this repo also holds ha-smobot, notes, etc.), written as if
+# pysmobot/ were the repo root - which it will be once this folder is split into its own repo
+# per CLAUDE.md's repository layout.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-extras
+      - run: uv run ruff check .
+      - run: uv run mypy src
+      - run: uv run pytest
