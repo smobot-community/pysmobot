@@ -1,9 +1,5 @@
 name: CI
 
-# Lives under pysmobot/ for now (this repo also holds ha-smobot, notes, etc.), written as if
-# pysmobot/ were the repo root - which it will be once this folder is split into its own repo
-# per CLAUDE.md's repository layout.
-
 on:
   push:
   pull_request:
