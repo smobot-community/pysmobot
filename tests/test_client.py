@@ -64,7 +64,7 @@ async def test_get_status_connection_refused_raises_connection_error(client):
 
 async def test_set_setpoint_sends_form_encoded_body(client):
     with aioresponses() as m:
-        m.post(SETPOINT_URL, status=200)
+        m.post(SETPOINT_URL, status=200, body="OK")
         await client.set_setpoint(225)
 
     requests = m.requests[("POST", aiohttp.client.URL(SETPOINT_URL))]
@@ -104,6 +104,14 @@ async def test_set_setpoint_non_200_raises_response_error(client):
             await client.set_setpoint(225)
 
 
+@pytest.mark.parametrize("body", ["", "ERROR", "ok", "OK\nextra"])
+async def test_set_setpoint_unexpected_body_raises_response_error(client, body):
+    with aioresponses() as m:
+        m.post(SETPOINT_URL, status=200, body=body)
+        with pytest.raises(SmobotResponseError):
+            await client.set_setpoint(225)
+
+
 async def test_set_setpoint_connection_error(client):
     with aioresponses() as m:
         m.post(SETPOINT_URL, exception=aiohttp.ClientConnectionError("refused"))
@@ -120,7 +128,7 @@ async def test_client_never_calls_update_or_wifi_endpoints(client):
     }
     with aioresponses() as m:
         m.get(STATUS_URL, status=200, body=json.dumps(data))
-        m.post(SETPOINT_URL, status=200)
+        m.post(SETPOINT_URL, status=200, body="OK")
         await client.get_status()
         await client.set_setpoint(225)
 

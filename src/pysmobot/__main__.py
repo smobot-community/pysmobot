@@ -50,18 +50,22 @@ _CSV_COLUMNS = (
 
 
 def _print_status(status: SmobotStatus) -> None:
-    def temp(value: int | None) -> str:
-        return "--" if value is None else f"{value}°F"
+    def shown(value: object, suffix: str = "") -> str:
+        return "--" if value is None else f"{value}{suffix}"
 
-    print(f"grill    {temp(status.grill_f):>8}   setpoint {status.setpoint_f}°F")
-    print(f"food 1   {temp(status.food1_f):>8}")
-    print(f"food 2   {temp(status.food2_f):>8}")
-    print(f"damper   {status.damper_pct:>7}%   lid open: {status.lid_open}")
+    print(f"grill    {shown(status.grill_f, '°F'):>8}   setpoint {status.setpoint_f}°F")
+    print(f"food 1   {shown(status.food1_f, '°F'):>8}")
+    print(f"food 2   {shown(status.food2_f, '°F'):>8}")
     print(
-        f"pid      err={status.pid_error} p={status.pid_p} i={status.pid_i} d={status.pid_d} "
+        f"damper   {shown(status.damper_pct, '%'):>7}   "
+        f"controlling: {status.controlling}   lid open: {status.lid_open}"
+    )
+    print(
+        f"pid      err={shown(status.pid_error)} p={shown(status.pid_p)} "
+        f"i={shown(status.pid_i)} d={shown(status.pid_d)} "
         f"(kp={status.kp} ki={status.ki} kd={status.kd})"
     )
-    print(f"timer    {status.timer}")
+    print(f"timer    {status.timer}   damper fault: {status.damper_fault}")
 
 
 async def _run_status(host: str, timeout: float) -> int:

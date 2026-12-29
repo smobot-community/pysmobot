@@ -54,12 +54,14 @@ asyncio.run(main())
 |---|---|
 | `grill_f`, `food1_f`, `food2_f` | °F, or `None` if the device reported `999` (no reading / probe unplugged) |
 | `setpoint_f` | Current set point, °F |
-| `damper_pct` | Damper output, 0-100 |
-| `lid_open` | `True`/`False` from the controller's own lid detection, or `None` if unrecognized. **Not reliable** — on a 13-hour cook the device only caught 4 of 7 real lid openings. Treat `False` as "not flagged," not "definitely closed." |
-| `pid_error`, `pid_p`, `pid_i`, `pid_d` | PID terms. `pid_error` freezes while the lid is flagged open rather than tracking `setpoint_f - grill_f` live |
+| `damper_pct` | Damper output, 0-100, or `None` if the device reported `999` (seen right after a reboot) |
+| `lid_open` | `True`/`False` from the controller's own lid detection, or `None` if unrecognized. **Not reliable** — it has missed real lid openings outright, and on one cook it stuck at `True` for 8.5+ hours with the lid closed and the damper controlling normally. Treat it as a hint, never ground truth. |
+| `pid_error`, `pid_p`, `pid_i`, `pid_d` | PID terms, or `None` if the device reported `999` (seen right after a reboot). `pid_error` also freezes - without going to `None` - while the lid is flagged open, so it isn't always `setpoint_f - grill_f` live |
 | `kp`, `ki`, `kd` | PID gains |
 | `timer` | Cook timer string as shown on the device UI |
-| `flg`, `ds`, `sot` | Undecoded status fields, passed through as-is |
+| `controlling` | Whether the controller is actively driving the damper (`ds == 1`). `False` in manual mode, during a damper fault, and right after a reboot |
+| `damper_fault` | Best guess from a status bitfield - **provisional**, based on a single observation (damper motor unplugged). `False` does not confirm the damper is fine |
+| `flg`, `ds`, `sot` | Undecoded status fields, passed through as-is (also the raw inputs behind `damper_fault` and `controlling`) |
 | `raw` | The full original JSON payload, so new firmware fields are never lost |
 
 ## CLI

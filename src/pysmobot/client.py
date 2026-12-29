@@ -102,7 +102,8 @@ class SmobotClient:
         This is the only write pysmobot ever sends, and it is never sent automatically -
         callers decide when to call this. `value` is rejected (raises `ValueError`) if it
         falls outside `[min_f, max_f]` or isn't a multiple of 5 (the device UI's own step);
-        it is never silently clamped.
+        it is never silently clamped. The device confirms the write with a bare `OK` body;
+        anything else raises `SmobotResponseError` rather than assuming it took.
         """
         if isinstance(value, bool) or not isinstance(value, int):
             raise ValueError(f"setpoint must be an int, got {value!r}")
@@ -116,6 +117,7 @@ class SmobotClient:
             async with self._session().post(
                 url, data={"setpoint": str(value)}, timeout=self._timeout
             ) as resp:
+                body = await resp.text()
                 status = resp.status
         except TimeoutError as exc:
             raise SmobotConnectionError(f"timed out reaching {self._host}") from exc
@@ -124,3 +126,5 @@ class SmobotClient:
 
         if status != 200:
             raise SmobotResponseError(f"POST /ajax/setgrillset returned HTTP {status}")
+        if body.strip() != "OK":
+            raise SmobotResponseError(f"POST /ajax/setgrillset returned unexpected body {body!r}")

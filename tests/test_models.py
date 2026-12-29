@@ -67,6 +67,65 @@ def test_probes_removed_back_to_999(fixture):
     assert status.food2_f is None
 
 
+def test_grill_probe_unplugged(fixture):
+    status = SmobotStatus.from_json(fixture("grill_probe_unplugged"))
+    assert status.grill_f is None
+    assert status.controlling is True
+    assert status.damper_fault is False
+
+
+def test_damper_unplugged_halts_control(fixture):
+    status = SmobotStatus.from_json(fixture("damper_unplugged"))
+    assert status.controlling is False
+    assert status.damper_fault is True
+    assert status.damper_pct == 0
+    assert status.pid_error == -774
+
+
+def test_damper_restored_clears_fault(fixture):
+    status = SmobotStatus.from_json(fixture("damper_restored"))
+    assert status.controlling is True
+    assert status.damper_fault is False
+    assert status.damper_pct == 35
+
+
+def test_manual_mode_not_controlling(fixture):
+    """In manual mode `ds` drops to 0 but `dpr` keeps the last auto value, not 999."""
+    status = SmobotStatus.from_json(fixture("manual_mode"))
+    assert status.controlling is False
+    assert status.damper_fault is False
+    assert status.damper_pct == 22
+
+
+def test_after_reboot_pid_and_damper_are_none(fixture):
+    status = SmobotStatus.from_json(fixture("after_reboot"))
+    assert status.controlling is False
+    assert status.damper_pct is None
+    assert status.pid_error is None
+    assert status.pid_p is None
+    assert status.pid_i is None
+    assert status.pid_d is None
+    # grill/food readings are unaffected by the reboot sentinel on PID/damper fields
+    assert status.grill_f == 215
+
+
+def test_lid_stuck_open_despite_closed_lid(fixture):
+    """ld=2 can stick for hours with the lid actually closed and the damper controlling
+    normally - lid_open is a hint, never ground truth."""
+    status = SmobotStatus.from_json(fixture("lid_stuck_closed"))
+    assert status.lid_open is True
+    assert status.controlling is True
+    assert status.damper_pct == 38
+
+
+def test_frozen_center_plateau_still_decodes(fixture):
+    status = SmobotStatus.from_json(fixture("frozen_center_plateau"))
+    assert status.food1_f == 31
+    assert status.food2_f == 29
+    assert status.controlling is True
+    assert status.lid_open is False
+
+
 def test_raw_passthrough_preserves_undecoded_fields(fixture):
     data = fixture("steady_at_setpoint")
     status = SmobotStatus.from_json(data)
